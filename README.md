@@ -1,9 +1,25 @@
-# Keycloak SSO - 독립 Client 환경 변수 / 포트 분리
+# SSO 구현 및 동작 원리 분석
+
+## 과제 목표
+
+Keycloak을 이용하여 두 개의 웹 서비스에 SSO(Single Sign-On)를 적용하고, 실제 동작을 확인한다.
+
+## 수행 내용
+
+1. 웹 서비스 구현
+    - 웹 서비스 A, B를 각각 구현한다.
+    - Keycloak을 이용하여 두 서비스의 인증 기능을 구현한다.
+2. SSO 동작 검증
+    - 서비스 A에 로그인한 후 서비스 B에 접근했을 때 추가 로그인 없이 접속되는지 확인한다.
+    - 로그아웃하거나 새로운 브라우저 세션에서 접근했을 때 인증이 필요한지 확인한다.
+    - 테스트 결과를 화면 캡처와 함께 정리한다.
+3. 동작 원리 정리
+    - Keycloak을 이용하여 SSO가 동작하는 원리를 간단히 설명한다.
 
 ## 폴더 구조
 
 ```text
-keycloak-sso/
+keycloak/
 ├── client1/
 │   ├── server.js
 │   ├── .env.a
@@ -12,67 +28,58 @@ keycloak-sso/
 │   ├── server.js
 │   ├── .env.b
 │   └── public/style.css
-├── package.json
 ├── .gitignore
+├── docker-compose.yml
+├── package.json
 └── README.md
 ```
 
-## 환경 변수
-
-- Client 1은 `client1/.env.a`만 읽습니다.
-- Client 2는 `client2/.env.b`만 읽습니다.
-- 각 파일에 해당 Client의 Secret을 입력하세요.
-- `.env.a`, `.env.b` 모두 Git에 커밋하지 마세요.
-
 ## Keycloak Client 설정
 
-Realm은 두 서비스가 동일하게 사용합니다.
+두 서비스는 동일한 Realm을 사용하며, 각각 별도의 Client를 등록한다.
 
-- Client 1 ID: `service-a`
-- Client 1 Valid redirect URIs: `http://localhost:9000/*`
-- Client 1 Web origins: `http://localhost:9000`
-- Client 2 ID: `service-b`
-- Client 2 Valid redirect URIs: `http://localhost:9001/*`
-- Client 2 Web origins: `http://localhost:9001`
+1. 서비스 A
+    - ID: `client1`
+    - Valid redirect URIs: `http://localhost:9000/*`
+    - Valid post logout redirect URIs: `http://localhost:9000/`
+    - Web origins: `http://localhost:9000`
+2. 서비스 B
+    - ID: `client2`
+    - Valid redirect URIs: `http://localhost:9001/*`
+    - Valid post logout redirect URIs: `http://localhost:9001/`
+    - Web origins: `http://localhost:9001`
 
-두 Client 모두 OpenID Connect, Client authentication ON, Standard flow 활성화가 필요합니다. 각각의 Credentials 탭에서 Client Secret을 복사합니다.
+## 설치 및 실행
 
-## 설치
-
-프로젝트 최상위 폴더에서 한 번 실행합니다.
+1. 패키지 설치
+프로젝트 최상위 폴더에서 한 번 실행한다.
 
 ```bash
 npm install
 ```
 
-## 실행
+2. Keycloak 실행
+프로젝트 최상위 폴더에서 Docker 컨테이너를 실행한다.
+
+```bash
+docker compose up -d
+```
+
+3. Client 서버 실행
+각 Client 폴더에서 별도의 터미널을 열어 서버를 실행한다.
 
 터미널 1:
 ```bash
-npm run start:client1
+cd client1
+node server.js
 ```
 
 터미널 2:
 ```bash
-npm run start:client2
+cd client2
+node server.js
 ```
 
-접속 주소:
-- Client 1: http://localhost:9000
-- Client 2: http://localhost:9001
-
-## SSO 검증
-
-1. Client 1에 로그인합니다.
-2. Client 1에서 Client 2로 이동합니다.
-3. Keycloak SSO 세션이 유지 중이면 추가 로그인 없이 Client 2에 접속합니다.
-4. 로그아웃 후 재접속 시 로그인 여부를 확인합니다.
-5. 시크릿 창에서 접속해 새 브라우저 세션에서는 인증이 필요한지 확인합니다.
-
-## 참고
-
-- 각 서비스는 별도 Express 프로세스와 별도 세션 저장소를 사용합니다.
-- Keycloak Realm과 사용자 계정은 공유합니다.
-- 애플리케이션 세션과 Keycloak SSO 세션은 별개입니다.
-- `MemoryStore`는 실습용입니다. 운영 환경에서는 영속 세션 저장소와 HTTPS를 사용하세요.
-- Keycloak 문서: https://www.keycloak.org/securing-apps/nodejs-adapter
+4. 접속 주소:
+- client1: http://localhost:9000
+- client2: http://localhost:9001
